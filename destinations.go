@@ -73,6 +73,29 @@ func (client *Client) CreateDestination(ctx context.Context, input *CreateDestin
 	return dest, nil
 }
 
+type UpdateDestinationInput struct {
+	Name    string         `json:"name"`
+	Options map[string]any `json:"options"`
+	Type    string         `json:"type"`
+}
+
+func (client *Client) UpdateDestination(ctx context.Context, id int, input *UpdateDestinationInput) (*Destination, error) {
+	res, close, err := client.Post(ctx, fmt.Sprintf("api/destinations/%d", id), input)
+	defer close()
+
+	if err != nil {
+		return nil, err
+	}
+
+	dest := &Destination{}
+
+	if err := util.UnmarshalBody(res, &dest); err != nil {
+		return nil, err
+	}
+
+	return dest, nil
+}
+
 func (client *Client) DeleteDestination(ctx context.Context, id int) error {
 	_, close, err := client.Delete(ctx, fmt.Sprintf("api/destinations/%d", id))
 	defer close()

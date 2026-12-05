@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.13.0] - 2026-12-05
+
+### Added
+
+* Add `UpdateDestination()` methods. [pull#368](https://github.com/winebarrel/redash-go/pull/368)
+
 ## [2.12.0] - 2026-10-02
 
 ### Added
