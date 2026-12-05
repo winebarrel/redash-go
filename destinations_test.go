@@ -247,6 +247,100 @@ func Test_CreateDestination_IOErr(t *testing.T) {
 	assert.ErrorContains(err, "read response body failed: IO error")
 }
 
+func Test_UpdateDestination_OK(t *testing.T) {
+	assert := assert.New(t)
+	httpmock.Activate()
+	defer httpmock.DeactivateAndReset()
+
+	httpmock.RegisterResponder(http.MethodPost, "https://redash.example.com/api/destinations/1", func(req *http.Request) (*http.Response, error) {
+		assert.Equal(
+			http.Header(
+				http.Header{
+					"Authorization": []string{"Key " + testRedashAPIKey},
+					"Content-Type":  []string{"application/json"},
+					"User-Agent":    []string{"redash-go"},
+				},
+			),
+			req.Header,
+		)
+		if req.Body == nil {
+			assert.FailNow("req.Body is nil")
+		}
+		body, _ := io.ReadAll(req.Body)
+		assert.Equal(`{"name":"alert2@example.com","options":{"addresses":"alert2@example.com"},"type":"email"}`, string(body))
+		return httpmock.NewStringResponse(http.StatusOK, `
+			{
+				"icon": "fa-envelope",
+				"id": 1,
+				"name": "alert2@example.com",
+				"options": {
+					"addresses": "alert2@example.com"
+				},
+				"type": "email"
+			}
+		`), nil
+	})
+
+	client, _ := redash.NewClient("https://redash.example.com", testRedashAPIKey)
+	res, err := client.UpdateDestination(context.Background(), 1, &redash.UpdateDestinationInput{
+		Name: "alert2@example.com",
+		Options: map[string]any{
+			"addresses": "alert2@example.com",
+		},
+		Type: "email",
+	})
+	assert.NoError(err)
+	assert.Equal(&redash.Destination{
+		Icon: "fa-envelope",
+		ID:   1,
+		Name: "alert2@example.com",
+		Options: map[string]any{
+			"addresses": "alert2@example.com",
+		},
+		Type: "email",
+	}, res)
+}
+
+func Test_UpdateDestination_Err_5xx(t *testing.T) {
+	assert := assert.New(t)
+	httpmock.Activate()
+	defer httpmock.DeactivateAndReset()
+
+	httpmock.RegisterResponder(http.MethodPost, "https://redash.example.com/api/destinations/1", func(req *http.Request) (*http.Response, error) {
+		return httpmock.NewStringResponse(http.StatusServiceUnavailable, "error"), nil
+	})
+
+	client, _ := redash.NewClient("https://redash.example.com", testRedashAPIKey)
+	_, err := client.UpdateDestination(context.Background(), 1, &redash.UpdateDestinationInput{
+		Name: "alert2@example.com",
+		Options: map[string]any{
+			"addresses": "alert2@example.com",
+		},
+		Type: "email",
+	})
+	assert.ErrorContains(err, "POST api/destinations/1 failed: HTTP status code not OK: 503 Service Unavailable\nerror")
+}
+
+func Test_UpdateDestination_IOErr(t *testing.T) {
+	assert := assert.New(t)
+	httpmock.Activate()
+	defer httpmock.DeactivateAndReset()
+
+	httpmock.RegisterResponder(http.MethodPost, "https://redash.example.com/api/destinations/1", func(req *http.Request) (*http.Response, error) {
+		return testIOErrResp, nil
+	})
+
+	client, _ := redash.NewClient("https://redash.example.com", testRedashAPIKey)
+	_, err := client.UpdateDestination(context.Background(), 1, &redash.UpdateDestinationInput{
+		Name: "alert2@example.com",
+		Options: map[string]any{
+			"addresses": "alert2@example.com",
+		},
+		Type: "email",
+	})
+	assert.ErrorContains(err, "read response body failed: IO error")
+}
+
 func Test_DeleteDestination_OK(t *testing.T) {
 	assert := assert.New(t)
 	httpmock.Activate()
@@ -431,6 +525,21 @@ func Test_Destination_Acc(t *testing.T) {
 	dest, err = client.GetDestination(context.Background(), dest.ID)
 	require.NoError(err)
 	assert.Equal("test-dest-1", dest.Name)
+
+	dest, err = client.UpdateDestination(context.Background(), dest.ID, &redash.UpdateDestinationInput{
+		Name: "test-dest-2",
+		Options: map[string]any{
+			"addresses": "alert2@example.com",
+		},
+		Type: "email",
+	})
+	require.NoError(err)
+	assert.Equal("test-dest-2", dest.Name)
+	assert.Equal("alert2@example.com", dest.Options["addresses"])
+
+	dest, err = client.GetDestination(context.Background(), dest.ID)
+	require.NoError(err)
+	assert.Equal("test-dest-2", dest.Name)
 
 	err = client.DeleteDestination(context.Background(), dest.ID)
 	require.NoError(err)

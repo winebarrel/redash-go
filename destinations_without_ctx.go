@@ -16,6 +16,10 @@ func (client *ClientWithoutContext) CreateDestination(input *CreateDestinationIn
 	return client.withCtx.CreateDestination(context.Background(), input)
 }
 
+func (client *ClientWithoutContext) UpdateDestination(id int, input *UpdateDestinationInput) (*Destination, error) {
+	return client.withCtx.UpdateDestination(context.Background(), id, input)
+}
+
 func (client *ClientWithoutContext) DeleteDestination(id int) error {
 	return client.withCtx.DeleteDestination(context.Background(), id)
 }
