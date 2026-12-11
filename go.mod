@@ -2,7 +2,7 @@ module github.com/winebarrel/redash-go/v2
 
 go 1.26.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/jarcoal/httpmock v1.4.2
