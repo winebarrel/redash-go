@@ -11,7 +11,7 @@ require (
 
 require (
 	github.com/google/uuid v1.6.0
-	golang.org/x/tools v0.53.0
+	golang.org/x/tools v0.54.0
 )
 
 require (
@@ -22,7 +22,7 @@ require (
 
 require (
 	github.com/google/go-querystring v1.2.0
-	golang.org/x/mod v0.43.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
 )
 
 require github.com/araddon/dateparse v0.0.0-20210429162001-6b43995a97de
